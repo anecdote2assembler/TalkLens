@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Field Business Discovery Assistant | 随身商业调研与痛点挖掘助手</title>
+  <!-- Load Tailwind CSS via CDN for zero-build GitHub hosting -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter + Noto Sans SC for crisp bilingual typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans SC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+    .dot-pulse-1 { animation: pulseDot 1.2s infinite 0s; }
+    .dot-pulse-2 { animation: pulseDot 1.2s infinite 0.2s; }
+    .dot-pulse-3 { animation: pulseDot 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900 flex flex-col">
+
+  <!-- Top Navigation & Utility Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="appTitle" class="text-sm sm:text-lg font-bold tracking-tight text-slate-900 truncate">
+            随身商业调研与痛点挖掘助手
+          </h1>
+          <p id="appSubtitle" class="hidden md:block text-xs text-slate-500 truncate">
+            进店前生成行话提问 · 现场沉淀痛点知识库 · 越跑店越懂行
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Language Toggle, GitHub/API Settings, Main Tabs -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Language Switcher -->
+        <button
+          id="langToggleBtn"
+          type="button"
+          onclick="toggleLanguage()"
+          class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 transition flex items-center gap-1.5 cursor-pointer"
+          title="Switch Language / 切换语言"
+        >
+          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+          </svg>
+          <span id="langToggleLabel">EN / 中文</span>
+        </button>
+
+        <!-- API & GitHub Kit Button -->
+        <button
+          id="settingsToggleBtn"
+          type="button"
+          onclick="openSettingsModal()"
+          class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="settingsBtnLabel">API & GitHub</span>
+        </button>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" aria-label="Primary Tabs">
+          <button
+            id="tabBtnGenerator"
+            type="button"
+            onclick="switchTab('generator')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm cursor-pointer"
+          >
+            话术生成
+          </button>
+          <button
+            id="tabBtnKnowledge"
+            type="button"
+            onclick="switchTab('knowledge')"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer"
+          >
+            <span id="tabKnowledgeLabel">调研知识库</span>
+            <span id="kbCountBadge" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-700">
+              0
+            </span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Floating Toast Notification (Non-blocking alternative to alert) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm w-[calc(100%-2.5rem)] sm:w-auto">
+    <div id="toastInner" class="px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2.5 bg-slate-900 text-white border-slate-800">
+      <span id="toastMessage">Done</span>
+    </div>
+  </div>
+
+  <!-- Settings & GitHub Open-Source Kit Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-slate-900">API 配置与 GitHub 开源部署工具箱</h3>
+          <p id="modalSubtitle" class="text-xs text-slate-500 mt-0.5">
+            支持零构建部署到 GitHub Pages，或下载单文件本地直接打开使用。
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeSettingsModal()"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+          aria-label="Close"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Gemini API Key Config -->
+      <div class="space-y-2.5">
+        <label id="apiKeyLabel" for="customApiKeyInput" class="block text-xs font-bold text-slate-700">
+          自定义 Gemini API Key（GitHub Pages / 本地离线打开时必填）
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="customApiKeyInput"
+            type="password"
+            placeholder="AIzaSy..."
+            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button
+            id="saveApiKeyBtn"
+            type="button"
+            onclick="saveCustomApiKey()"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer shrink-0"
+          >
+            保存 Key
+          </button>
+          <button
+            id="clearApiKeyBtn"
+            type="button"
+            onclick="clearCustomApiKey()"
+            class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer shrink-0"
+          >
+            清除
+          </button>
+        </div>
+        <p id="apiKeyHint" class="text-xs text-slate-500 leading-relaxed">
+          Key 仅保存在你当前浏览器的 localStorage 中，不会上传到任何第三方服务器。在当前预览环境中留空即可直接运行；如果没有 Key，也可以随时点击主界面“演示示例”体验完整效果。
+        </p>
+      </div>
+
+      <!-- GitHub Hosting Helper Box -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-slate-800" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          <h4 id="githubKitTitle" class="text-xs sm:text-sm font-bold text-slate-900">GitHub 开源发布一键包</h4>
+        </div>
+        <p id="githubKitDesc" class="text-xs text-slate-600 leading-relaxed">
+          你可以直接下载单文件 <code class="px-1 py-0.5 bg-white border border-slate-200 rounded text-indigo-700">index.html</code> 上传到 GitHub 仓库，并开启 GitHub Pages，任何人都能在线访问或下载使用。
+        </p>
+        <div class="flex flex-wrap gap-2.5 pt-1">
+          <button
+            id="downloadHtmlBtn"
+            type="button"
+            onclick="downloadSelfHtml()"
+            class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="downloadHtmlLabel">下载 index.html</span>
+          </button>
+
+          <button
+            id="copyReadmeBtn"
+            type="button"
+            onclick="copyGithubReadme()"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copyReadmeLabel">复制双语 README.md</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Shell -->
+  <main class="max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 flex-1">
+
+    <!-- ==================== TAB 1: QUESTION GENERATOR ==================== -->
+    <section id="generatorView" class="space-y-6">
+
+      <!-- Input & Context Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 id="step1Title" class="text-base sm:text-lg font-bold text-slate-900">1. 输入目标行业、产品或门店信息</h2>
+            <p id="step1Subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              越具体越准，例如“县城综合汽修厂”、“社区生鲜折扣店”或某具体门店名。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Instant Demo Mode Button (Works without API Key) -->
+            <button
+              id="demoModeBtn"
+              type="button"
+              onclick="loadDemoOutput()"
+              class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span id="demoModeLabel">演示示例 (免Key体验)</span>
+            </button>
+
+            <!-- Knowledge Base Flywheel Toggle -->
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl cursor-pointer select-none transition">
+              <input
+                id="useKnowledgeBaseToggle"
+                type="checkbox"
+                checked
+                class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300"
+              />
+              <span id="kbFlywheelLabel">注入历史经验</span>
+              <span id="matchedInsightsPill" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                0
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quick Preset Chips -->
+        <div>
+          <span id="presetsHintLabel" class="block text-xs font-medium text-slate-500 mb-2">常见线下场景快捷填入：</span>
+          <div id="presetChipsContainer" class="flex flex-wrap gap-2">
+            <!-- Populated by JS based on active language -->
+          </div>
+        </div>
+
+        <!-- Form Inputs -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-5">
+            <label id="targetInputLabel" for="targetInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              行业 / 产品 / 店铺名称 <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="targetInput"
+              type="text"
+              placeholder="例如：县城汽修厂、社区生鲜店、乡镇全屋定制"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+            />
+          </div>
+
+          <div class="md:col-span-3">
+            <label id="stageSelectLabel" for="storeStageSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              门店规模 / 经营阶段
+            </label>
+            <select
+              id="storeStageSelect"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            >
+              <!-- Populated by JS based on active language -->
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label id="extraFocusLabel" for="extraFocusInput" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              本次调研侧重点（选填）
+            </label>
+            <input
+              id="extraFocusInput"
+              type="text"
+              placeholder="例如：报价算账、配件库存、老客复购"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Generate Action Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          <p id="privacyNoteText" class="text-xs text-slate-500">
+            提示：与小微店主沟通时避免直接推销“AI大模型”，把重点放在“少算错账、少翻微信群、老客自动回头”。
+          </p>
+          <button
+            id="generateBtn"
+            type="button"
+            onclick="handleGenerateQuestions()"
+            class="w-full sm:w-auto py-2.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm hover:shadow transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span id="generateBtnText">生成一针见血的提问</span>
+          </button>
+        </div>
+
+        <!-- Error Alert Box -->
+        <div id="errorBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-800 flex items-start gap-2.5">
+          <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div class="flex-1">
+            <p id="errorTitleText" class="font-semibold">生成遇到问题</p>
+            <p id="errorMessageText" class="text-xs sm:text-sm mt-0.5 text-rose-700"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State Indicator -->
+      <div id="loadingState" class="hidden bg-white rounded-2xl border border-indigo-100 shadow-sm p-8 text-center space-y-3">
+        <div class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-indigo-50 text-indigo-700 text-sm font-medium">
+          <span class="w-2 h-2 rounded-full bg-indigo-600 dot-pulse-1"></span>
+          <span class="w-2 h-2 rounded-full bg-indigo-600 dot-pulse-2"></span>
+          <span class="w-2 h-2 rounded-full bg-indigo-600 dot-pulse-3"></span>
+          <span id="loadingHeadlineText" class="ml-1">正在拆解行业业务逻辑与老板痛点...</span>
+        </div>
+        <p id="loadingSubtext" class="text-xs text-slate-500 max-w-md mx-auto">
+          正在为你提炼不显山露水、直击业务流程的真实提问，并结合你已积累的本地调研经验进行校准。
+        </p>
+      </div>
+
+      <!-- Results Output Container -->
+      <div id="resultsContainer" class="hidden space-y-6">
+        <!-- Summary & Quick Actions Header -->
+        <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-3xl">
+              <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/15 px-2.5 py-1 rounded-full">
+                <span id="resultTargetBadge">Target</span>
+                <span>·</span>
+                <span id="resultContextBadge">Field Guide</span>
+              </div>
+              <h3 id="resultHeadline" class="text-lg sm:text-xl font-bold leading-snug"></h3>
+              <p id="resultApproachTip" class="text-xs sm:text-sm text-indigo-100 leading-relaxed"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onclick="copyAllQuestions()"
+                class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-semibold text-xs sm:text-sm transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span id="copyAllBtnLabel">复制随身小抄</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="prefillNoteFromCurrentTarget()"
+                class="px-3.5 py-2 rounded-xl bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/25 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                <span id="logResultBtnLabel">记录现场收获</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Stages Grid -->
+        <div id="stagesGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Quick Field Note Capture Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 id="step2Title" class="text-base sm:text-lg font-bold text-slate-900">2. 现场沟通记录 & 沉淀到知识库</h2>
+            <p id="step2Subtitle" class="text-xs sm:text-sm text-slate-500">
+              聊完顺手记下老板的原话、卡点与提效机会，下次再调研同类门店会自动调用这些经验。
+            </p>
+          </div>
+          <button
+            id="viewAllKbLink"
+            type="button"
+            onclick="switchTab('knowledge')"
+            class="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700 self-start sm:self-auto cursor-pointer"
+          >
+            查看全部知识库 →
+          </button>
+        </div>
+
+        <form id="quickNoteForm" onsubmit="handleSaveFieldNote(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label id="noteIndustryLabel" for="noteIndustryInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                行业 / 店铺名称 <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="noteIndustryInput"
+                type="text"
+                required
+                placeholder="例如：县城汽修厂 - 城北修理店"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label id="noteRoleLabel" for="noteRoleInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                沟通对象 / 现有做法
+              </label>
+              <input
+                id="noteRoleInput"
+                type="text"
+                placeholder="例如：老板兼技师 / 手工本子+微信群"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label id="noteSeverityLabel" for="noteSeveritySelect" class="block text-xs font-semibold text-slate-700 mb-1">
+                痛点强烈程度 (付费意愿信号)
+              </label>
+              <select
+                id="noteSeveritySelect"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="5">★★★★★ (5/5 极强痛点 · 立刻想解决)</option>
+                <option value="4" selected>★★★★☆ (4/5 明显耗时耗钱)</option>
+                <option value="3">★★★☆☆ (3/5 经常抱怨但能忍)</option>
+                <option value="2">★★☆☆☆ (2/5 偶尔遇到)</option>
+                <option value="1">★☆☆☆☆ (1/5 伪痛点 · 仅观察)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label id="notePainLabel" for="notePainInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                核心痛点 / 耗损点 <span class="text-rose-500">*</span>
+              </label>
+              <textarea
+                id="notePainInput"
+                rows="3"
+                required
+                placeholder="例如：调配件要翻好几个微信群和电话，报价经常算漏工时或配件价差..."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></textarea>
+            </div>
+
+            <div>
+              <label id="noteQuoteLabel" for="noteQuoteInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                老板原话 / 关键线索
+              </label>
+              <textarea
+                id="noteQuoteInput"
+                rows="3"
+                placeholder="例如：‘最怕那种没标准价的小活，算清楚了怕吓跑人，算糊涂了自己贴钱’"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></textarea>
+            </div>
+
+            <div>
+              <label id="noteOpportunityLabel" for="noteOpportunityInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                AI / 自动化切入设想
+              </label>
+              <textarea
+                id="noteOpportunityInput"
+                rows="3"
+                placeholder="例如：语音报车型+配件自动匹配历史报价单与保养提醒..."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <span id="storageFootnote" class="text-xs text-slate-500">
+              数据保存在当前浏览器本地存储（localStorage），支持随时导出 JSON 或 Markdown 提交至 GitHub。
+            </span>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span id="saveNoteBtnLabel">保存到调研知识库</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KNOWLEDGE BASE ==================== -->
+    <section id="knowledgeView" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 id="kbPageTitle" class="text-lg font-bold text-slate-900">线下调研与痛点知识库</h2>
+            <p id="kbPageSubtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              每一次进店沟通都是你的独家数据飞轮。生成新话术时，系统会自动检索匹配的历史记录。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="exportJsonBtn"
+              type="button"
+              onclick="exportKnowledgeJSON()"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition cursor-pointer"
+            >
+              导出 JSON
+            </button>
+            <button
+              id="exportMdBtn"
+              type="button"
+              onclick="exportKnowledgeMarkdown()"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition cursor-pointer"
+            >
+              导出 Markdown
+            </button>
+            <button
+              id="addNewNoteBtn"
+              type="button"
+              onclick="switchTab('generator')"
+              class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer"
+            >
+              + 记新调研
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="kbSearchInput"
+              type="text"
+              oninput="renderKnowledgeList()"
+              placeholder="搜索行业、痛点、老板原话或 AI 切入点..."
+              class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <select
+            id="kbSeverityFilter"
+            onchange="renderKnowledgeList()"
+            class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="0">全部痛点星级</option>
+            <option value="5">仅看 5★ 极强痛点</option>
+            <option value="4">4★ 及以上高价值</option>
+          </select>
+          <div id="kbStatsSummary" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium flex items-center shrink-0">
+            0 条记录
+          </div>
+        </div>
+
+        <!-- Knowledge Entries Container -->
+        <div id="knowledgeListContainer" class="space-y-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Open-Source Footer -->
+  <footer class="border-t border-slate-200 bg-white py-4 mt-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span id="footerTagline">Field Business Discovery Assistant · 单文件零构建架构，支持中英双语与本地知识库沉淀</span>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="openSettingsModal()" class="text-indigo-600 hover:underline font-medium cursor-pointer">
+          <span id="footerExportLink">GitHub 部署与导出指南</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. I18N DICTIONARY & BILINGUAL PRESETS
+    // =========================================================================
+    const STORAGE_KEY_KB = 'field_discovery_kb_v2';
+    const STORAGE_KEY_LANG = 'field_discovery_lang_v1';
+    const STORAGE_KEY_API = 'field_discovery_custom_gemini_key_v1';
+
+    const I18N = {
+      zh: {
+        appTitle: '随身商业调研与痛点挖掘助手',
+        appSubtitle: '进店前生成行话提问 · 现场沉淀痛点知识库 · 越跑店越懂行',
+        langToggleLabel: 'English',
+        settingsBtnLabel: 'API & GitHub',
+        tabGenerator: '话术生成',
+        tabKnowledge: '调研知识库',
+        modalTitle: 'API 配置与 GitHub 开源部署工具箱',
+        modalSubtitle: '支持零构建部署到 GitHub Pages，或下载单文件本地直接打开使用。',
+        apiKeyLabel: '自定义 Gemini API Key（GitHub Pages / 本地离线打开时必填）',
+        saveApiKeyBtn: '保存 Key',
+        clearApiKeyBtn: '清除',
+        apiKeyHint: 'Key 仅保存在你当前浏览器的 localStorage 中，不会上传到任何第三方服务器。在当前预览环境中留空即可直接运行；如果没有 Key，也可随时点击主界面“演示示例”体验完整功能。',
+        githubKitTitle: 'GitHub 开源发布一键包',
+        githubKitDesc: '你可以直接下载单文件 index.html 上传到 GitHub 仓库，并开启 GitHub Pages，任何人都能在线访问或下载使用。',
+        downloadHtmlLabel: '下载 index.html',
+        copyReadmeLabel: '复制双语 README.md',
+        step1Title: '1. 输入目标行业、产品或门店信息',
+        step1Subtitle: '越具体越准，例如“县城综合汽修厂”、“社区生鲜折扣店”或某具体门店名。',
+        demoModeLabel: '演示示例 (免Key体验)',
+        kbFlywheelLabel: '注入历史经验',
+        matchedInsightsFmt: (n) => `${n} 条可复用`,
+        flywheelDisabled: '已停用',
+        presetsHintLabel: '常见线下场景快捷填入：',
+        targetInputLabel: '行业 / 产品 / 店铺名称',
+        targetInputPlaceholder: '例如：县城汽修厂、社区生鲜店、乡镇全屋定制',
+        stageSelectLabel: '门店规模 / 经营阶段',
+        extraFocusLabel: '本次调研侧重点（选填）',
+        extraFocusPlaceholder: '例如：报价算账、配件库存、老客复购',
+        privacyNoteText: '提示：与小微店主沟通时避免直接推销“AI大模型”，把重点放在“少算错账、少翻微信群、老客自动回头”。',
+        generateBtnText: '生成一针见血的提问',
+        generatingBtnText: '生成中...',
+        errorTitleText: '生成遇到问题',
+        errorEmptyTarget: '请先填写你要调研的行业、产品或店铺名称。',
+        loadingHeadlineText: '正在拆解行业业务逻辑与老板痛点...',
+        loadingSubtext: '正在为你提炼不显山露水、直击业务流程的真实提问，并结合你已积累的本地调研经验进行校准。',
+        copyAllBtnLabel: '复制随身小抄',
+        logResultBtnLabel: '记录现场收获',
+        copySingleBtn: '复制',
+        whyItWorksLabel: '心理切入点：',
+        signalLabel: '听什么信号：',
+        step2Title: '2. 现场沟通记录 & 沉淀到知识库',
+        step2Subtitle: '聊完顺手记下老板的原话、卡点与提效机会，下次再调研同类门店会自动调用这些经验。',
+        viewAllKbLink: '查看全部知识库 →',
+        noteIndustryLabel: '行业 / 店铺名称',
+        noteIndustryPlaceholder: '例如：县城汽修厂 - 城北修理店',
+        noteRoleLabel: '沟通对象 / 现有做法',
+        noteRolePlaceholder: '例如：老板兼技师 / 手工本子+微信群',
+        noteSeverityLabel: '痛点强烈程度 (付费意愿信号)',
+        notePainLabel: '核心痛点 / 耗损点',
+        notePainPlaceholder: '例如：调配件要翻好几个微信群和电话，报价经常算漏工时或配件价差...',
+        noteQuoteLabel: '老板原话 / 关键线索',
+        noteQuotePlaceholder: '例如：‘最怕那种没标准价的小活，算清楚了怕吓跑人，算糊涂了自己贴钱’',
+        noteOpportunityLabel: 'AI / 自动化切入设想',
+        noteOpportunityPlaceholder: '例如：语音报车型+配件自动匹配历史报价单与保养提醒...',
+        storageFootnote: '数据保存在当前浏览器本地存储（localStorage），支持随时导出 JSON 或 Markdown 提交至 GitHub。',
+        saveNoteBtnLabel: '保存到调研知识库',
+        kbPageTitle: '线下调研与痛点知识库',
+        kbPageSubtitle: '每一次进店沟通都是你的独家数据飞轮。生成新话术时，系统会自动检索匹配的历史记录。',
+        exportJsonBtn: '导出 JSON',
+        exportMdBtn: '导出 Markdown',
+        addNewNoteBtn: '+ 记新调研',
+        kbSearchPlaceholder: '搜索行业、痛点、老板原话或 AI 切入点...',
+        kbFilterAll: '全部痛点星级',
+        kbFilter5: '仅看 5★ 极强痛点',
+        kbFilter4: '4★ 及以上高价值',
+        kbStatsFmt: (shown, total, filtered) => filtered ? `匹配 ${shown} / 共 ${total} 条` : `共 ${total} 条记录`,
+        kbEmptyTitle: '还没有匹配的调研记录',
+        kbEmptyDesc: '去线下聊完门店后记下痛点和老板原话，你的知识库会越来越值钱。',
+        kbReuseBtn: '用此深挖',
+        kbDeleteBtn: '删除',
+        cardPainTitle: '核心痛点 / 耗损',
+        cardQuoteTitle: '老板原话 / 线索',
+        cardOppTitle: 'AI / 提效切入点',
+        footerTagline: 'Field Business Discovery Assistant · 单文件零构建架构，支持中英双语与本地知识库沉淀',
+        footerExportLink: 'GitHub 部署与导出指南',
+        stages: [
+          { value: '夫妻店 / 1-2人小微门店', label: '夫妻店 / 1-2人小微门店' },
+          { value: '成长型小团队 (3-10人)', label: '成长型小团队 (3-10人)' },
+          { value: '多店连锁 / 区域服务商', label: '多店连锁 / 区域服务商' },
+          { value: 'B2B 批发档口 / 工厂店', label: 'B2B 批发档口 / 工厂店' }
+        ],
+        presets: [
+          { target: '县城综合汽修厂', stage: '成长型小团队 (3-10人)', focus: '配件调货、报价算账与老客保养提醒' },
+          { target: '社区生鲜折扣店', stage: '夫妻店 / 1-2人小微门店', focus: '临期损耗、每日进货量估算与微信群复购' },
+          { target: '乡镇全屋定制门市', stage: '成长型小团队 (3-10人)', focus: '量尺沟通、图纸改稿扯皮与报价周期' },
+          { target: '连锁宠物洗护店', stage: '成长型小团队 (3-10人)', focus: '预约排班冲突、洗护前后沟通与会员卡续费' },
+          { target: '五金水电建材店', stage: 'B2B 批发档口 / 工厂店', focus: '零散SKU找货、赊账对账与紧急补货' }
+        ],
+        toasts: {
+          copied: '已复制到剪贴板',
+          copiedQuestion: '已复制该提问话术',
+          copiedAll: '已复制随身调研小抄',
+          copiedReadme: '已复制双语 README.md，可直接粘贴到 GitHub',
+          downloadedHtml: '已生成并下载 index.html',
+          savedKey: '自定义 Gemini API Key 已保存到本地',
+          clearedKey: '已清除自定义 API Key',
+          savedNote: '已存入调研知识库，下次生成同类话术将自动复用',
+          deletedNote: '已删除该条调研记录',
+          reusedNote: '已填入该行业信息，点击“生成提问”可进一步深挖',
+          demoLoaded: '已加载实战演示示例，无需 API Key 即可预览完整效果',
+          emptyExport: '知识库目前为空，暂无可导出内容',
+          exportedJson: '已导出 JSON 知识库文件',
+          exportedMd: '已导出 Markdown 知识库文件'
+        }
+      },
+      en: {
+        appTitle: 'Field Business Discovery Assistant',
+        appSubtitle: 'Generate insider store-visit questions · Build a local pain-point knowledge base',
+        langToggleLabel: '中文',
+        settingsBtnLabel: 'API & GitHub',
+        tabGenerator: 'Question Gen',
+        tabKnowledge: 'Knowledge Base',
+        modalTitle: 'API Setup & GitHub Open-Source Kit',
+        modalSubtitle: 'Zero-build single-file architecture ready for GitHub Pages or local offline use.',
+        apiKeyLabel: 'Custom Gemini API Key (Required when self-hosted on GitHub Pages / locally)',
+        saveApiKeyBtn: 'Save Key',
+        clearApiKeyBtn: 'Clear',
+        apiKeyHint: 'Your key is stored strictly in your browser localStorage and never sent to any third-party backend. Leave blank in Canvas preview, or click "Demo Sample" on the main screen to try without a key.',
+        githubKitTitle: 'GitHub Open-Source Release Pack',
+        githubKitDesc: 'Download this standalone index.html file, push it to a GitHub repository, and enable GitHub Pages for instant public hosting.',
+        downloadHtmlLabel: 'Download index.html',
+        copyReadmeLabel: 'Copy Bilingual README.md',
+        step1Title: '1. Target Industry, Product, or Store Info',
+        step1Subtitle: 'Be specific—e.g., "Independent Auto Repair Shop", "Neighborhood Bakery", or a local store name.',
+        demoModeLabel: 'Demo Sample (No Key)',
+        kbFlywheelLabel: 'Use Past Insights',
+        matchedInsightsFmt: (n) => `${n} insights ready`,
+        flywheelDisabled: 'Off',
+        presetsHintLabel: 'Quick-fill common local business scenarios:',
+        targetInputLabel: 'Industry / Product / Store Name',
+        targetInputPlaceholder: 'e.g., Independent Auto Repair Shop, Dental Clinic, HVAC Contractor',
+        stageSelectLabel: 'Business Size / Stage',
+        extraFocusLabel: 'Focus Area (Optional)',
+        extraFocusPlaceholder: 'e.g., Quoting speed, parts inventory, repeat customer follow-up',
+        privacyNoteText: 'Tip: Avoid pitching "AI" jargon to busy shop owners—frame conversations around saving hours, preventing quoting errors, and bringing repeat buyers back.',
+        generateBtnText: 'Generate Insider Questions',
+        generatingBtnText: 'Generating...',
+        errorTitleText: 'Generation Error',
+        errorEmptyTarget: 'Please enter a target industry, product, or store name first.',
+        loadingHeadlineText: 'Analyzing industry workflows & hidden owner bottlenecks...',
+        loadingSubtext: 'Crafting natural, jargon-accurate questions calibrated with your local field research notes.',
+        copyAllBtnLabel: 'Copy Visit Cheat-Sheet',
+        logResultBtnLabel: 'Log Field Notes',
+        copySingleBtn: 'Copy',
+        whyItWorksLabel: 'Why it works: ',
+        signalLabel: 'Listen for: ',
+        step2Title: '2. Capture Field Notes & Grow Knowledge Base',
+        step2Subtitle: 'Jot down owner quotes and bottlenecks right after a visit—future prompts will automatically reuse these insights.',
+        viewAllKbLink: 'View Full Knowledge Base →',
+        noteIndustryLabel: 'Industry / Store Name',
+        noteIndustryPlaceholder: 'e.g., Northside Auto Repair',
+        noteRoleLabel: 'Contact Role / Current Workaround',
+        noteRolePlaceholder: 'e.g., Owner-mechanic / Paper tickets + WhatsApp',
+        noteSeverityLabel: 'Pain Severity (Willingness-to-Pay Signal)',
+        notePainLabel: 'Core Pain Point / Profit Leak',
+        notePainPlaceholder: 'e.g., Checking parts availability across 4 supplier chats takes 30 mins per quote...',
+        noteQuoteLabel: 'Owner Raw Quote / Clue',
+        noteQuotePlaceholder: 'e.g., "I lose repeat oil-change customers simply because I forget to text them."',
+        noteOpportunityLabel: 'AI / Automation Entry Point',
+        noteOpportunityPlaceholder: 'e.g., Automated VIN-to-quote lookup + scheduled maintenance SMS reminders...',
+        storageFootnote: 'Saved locally in your browser (localStorage). Export anytime as JSON or Markdown for GitHub backups.',
+        saveNoteBtnLabel: 'Save to Knowledge Base',
+        kbPageTitle: 'Field Discovery & Pain-Point Knowledge Base',
+        kbPageSubtitle: 'Every store visit compounds your proprietary insight flywheel and sharpens future interview questions.',
+        exportJsonBtn: 'Export JSON',
+        exportMdBtn: 'Export Markdown',
+        addNewNoteBtn: '+ Log Visit',
+        kbSearchPlaceholder: 'Search industry, pain point, owner quote, or AI angle...',
+        kbFilterAll: 'All Severity Ratings',
+        kbFilter5: '5★ Acute Pain Only',
+        kbFilter4: '4★ & Above High Value',
+        kbStatsFmt: (shown, total, filtered) => filtered ? `${shown} of ${total} notes` : `${total} notes`,
+        kbEmptyTitle: 'No matching field notes yet',
+        kbEmptyDesc: 'Log real owner quotes and workflow bottlenecks after your visits to compound your research edge.',
+        kbReuseBtn: 'Deep-Dive',
+        kbDeleteBtn: 'Delete',
+        cardPainTitle: 'Core Pain Point / Leak',
+        cardQuoteTitle: 'Owner Raw Quote',
+        cardOppTitle: 'AI / Workflow Angle',
+        footerTagline: 'Field Business Discovery Assistant · Zero-build single-file architecture with bilingual UI & local KB',
+        footerExportLink: 'GitHub Hosting & Export Guide',
+        stages: [
+          { value: 'Mom-and-Pop / Solo Operator (1-2 staff)', label: 'Mom-and-Pop / Solo (1-2 staff)' },
+          { value: 'Small Local Team (3-10 staff)', label: 'Small Local Team (3-10 staff)' },
+          { value: 'Multi-Branch / Regional Operator', label: 'Multi-Branch / Regional Operator' },
+          { value: 'Wholesale Counter / Light Workshop', label: 'Wholesale Counter / Workshop' }
+        ],
+        presets: [
+          { target: 'Independent Auto Repair Shop', stage: 'Small Local Team (3-10 staff)', focus: 'Parts sourcing, fast quoting & maintenance reminders' },
+          { target: 'Neighborhood Fresh Market & Bakery', stage: 'Mom-and-Pop / Solo Operator (1-2 staff)', focus: 'Daily spoilage, order forecasting & VIP group deals' },
+          { target: 'Custom Cabinetry & Remodeling Showroom', stage: 'Small Local Team (3-10 staff)', focus: 'Site measurement handoffs, revision disputes & quoting' },
+          { target: 'Boutique Pet Grooming Salon', stage: 'Small Local Team (3-10 staff)', focus: 'Booking no-shows, owner photo updates & membership renewals' },
+          { target: 'Hardware & Plumbing Supply Store', stage: 'Wholesale Counter / Light Workshop', focus: 'Long-tail SKU lookup, contractor credit tabs & restocking' }
+        ],
+        toasts: {
+          copied: 'Copied to clipboard',
+          copiedQuestion: 'Question copied to clipboard',
+          copiedAll: 'Full visit cheat-sheet copied',
+          copiedReadme: 'Bilingual README.md copied — ready to paste into GitHub',
+          downloadedHtml: 'Generated and downloaded index.html',
+          savedKey: 'Custom Gemini API Key saved locally',
+          clearedKey: 'Custom API Key cleared',
+          savedNote: 'Saved to Knowledge Base — future prompts will reuse this insight',
+          deletedNote: 'Field note deleted',
+          reusedNote: 'Loaded industry context — click Generate to dig deeper',
+          demoLoaded: 'Loaded realistic sample session (no API key required)',
+          emptyExport: 'Knowledge base is empty — nothing to export yet',
+          exportedJson: 'Exported Knowledge Base as JSON',
+          exportedMd: 'Exported Knowledge Base as Markdown'
+        }
+      }
+    };
+
+    const SEED_NOTES = [
+      {
+        id: 'seed-1',
+        industry: '县城综合汽修厂 / Independent Auto Repair',
+        role: '老板兼主修技师（3个工位）/ Owner-Mechanic (3 Bays)',
+        severity: 5,
+        pain: '客户进店先问“换个刹车片多少钱”，不同年款车型配件价格不同，报低了亏本、报高了客户直接走；配件要靠微信发图给供应商询价，等回复经常耽误半小时。',
+        quote: '“最怕那种没标准价的小活，算清楚了怕吓跑人，算糊涂了自己贴钱。”',
+        opportunity: '输入车牌/车型自动匹配历史报价单与供应商底价，完工后自动触发下次保养微信提醒。',
+        createdAt: '2026-12-10 15:20'
+      },
+      {
+        id: 'seed-2',
+        industry: 'Neighborhood Fresh Market & Bakery',
+        role: 'Mom-and-Pop Owners / Paper tally + WhatsApp group',
+        severity: 4,
+        pain: 'Evening perishable markdowns are guessed by gut feel; over-ordering kills gross margin while running out at 5 PM loses commuter traffic.',
+        quote: '"If I prep two extra trays of croissants on a rainy Tuesday, half go in the bin by closing."',
+        opportunity: 'Weather + 7-day sales velocity prep estimator plus one-click evening flash-sale broadcast message.',
+        createdAt: '2026-12-12 10:15'
+      }
+    ];
+
+    const DEMO_OUTPUTS = {
+      zh: {
+        target: '县城综合汽修厂',
+        context: '成长型小团队 (3-10人)',
+        extraFocus: '配件调货、报价算账与老客保养提醒',
+        headline: '从“查配件慢、小活难报价”切入，用懂行话术让老板主动倒苦水',
+        approachTip: '进店先看工位忙不忙，递根烟或夸一句店里工位周转快，千万别提“AI软件”。围绕“调件等回复耽误工位”和“老客忘了回来保养”聊，老板最容易打开话匣子。',
+        stages: [
+          {
+            stageName: '阶段一：破冰拉近距离',
+            stageGoal: '展示你懂汽修门店的日常节奏，消除“来推销软件”的防备心',
+            questions: [
+              {
+                question: '老板我看咱家这几个工位周转挺快啊，现在店里是快修保养占大头，还是底盘件、疑难杂症接得多？',
+                whyItWorks: '用“工位周转”、“快修保养”、“底盘件”等行话开场，老板会瞬间把你当成业内人或做配件供应链的朋友。',
+                signal: '如果他说“现在快修不赚钱，全靠老客带大修”，说明他的核心命门在老客留存和信任度。'
+              },
+              {
+                question: '平时忙起来的时候，您是不是还得亲自上手修车，同时兼着接电话给客户报价？',
+                whyItWorks: '精准戳中中小汽修厂老板“既当爹又当妈”的辛苦，激发共情。',
+                signal: '只要老板叹气说“一双手根本忙不过来”，就说明前台接待与报价环节存在严重的人力瓶颈。'
+              }
+            ]
+          },
+          {
+            stageName: '阶段二：核心业务流程深挖',
+            stageGoal: '摸清“询价 -> 调货 -> 施工 -> 结算”里最卡顿的环节',
+            questions: [
+              {
+                question: '像碰到稍微冷门一点的车型要换件，您这边找供应商比价调货，一般得在微信群里问几家、等多久能定下来？',
+                whyItWorks: '还原真实调货动作，不问抽象问题，直接问耗时和动作频次。',
+                signal: '如果他说“要拍行驶证发四五个群，等十几二十分钟”，这就是极高价值的自动化提效切入点。'
+              },
+              {
+                question: '客户微信上直接问“我这车做个大保养多少钱”，咱们现在是凭经验直接报个总价，还是得翻以前的维修单核对？',
+                whyItWorks: '探测报价标准化程度与算错漏算的风险。',
+                signal: '如果回答“全靠脑子记，忙起来经常漏算工时或机油升数”，说明报价助手有直接省钱价值。'
+              }
+            ]
+          },
+          {
+            stageName: '阶段三：隐性痛点与利润漏损',
+            stageGoal: '找出那些“老板知道亏了但没精力管”的真痛点',
+            questions: [
+              {
+                question: '做完保养或换完件的老客户，大概能有多少比例到公里数了会主动回来？平时店里有人专门翻记录提醒他们吗？',
+                whyItWorks: '直击汽修厂最容易流失的复购利润，且不带指责感。',
+                signal: '多数老板会说“本子上都有电话，但根本没空挨个发微信提醒”，这是最容易收钱的切入场景。'
+              },
+              {
+                question: '月底跟几家常合作的配件商对账的时候，有没有遇到过退换货没抵扣清楚、或者小配件漏记账扯皮的情况？',
+                whyItWorks: '小微老板对“对账糊涂账”极其敏感，一旦共鸣就会聊得很深。',
+                signal: '如果他说“每个月对账都得熬一宿，算不清就吃哑巴亏”，说明单据识别与自动对账是强需求。'
+              }
+            ]
+          },
+          {
+            stageName: '阶段四：提效方案与付费意愿探测',
+            stageGoal: '把能力翻译成老板听得懂的“省人/多赚钱”结果，测试买单意愿',
+            questions: [
+              {
+                question: '假如您拍张行驶证照片，10秒钟就能自动把常用配件历史底价和工时报价单列出来发给客户，能帮您每天省出多少扯皮时间？',
+                whyItWorks: '用具体场景替代“AI”概念，让老板自己算时间账。',
+                signal: '观察老板眼神是否发亮，如果他追问“手机上就能用吗？”，说明已经进入成交评估区。'
+              },
+              {
+                question: '如果有一个小工具能自动盯住老客保养时间，到点用您的口气发微信把人喊回店里，一个月哪怕多喊回来三五台车，您觉得这事值不值当投入？',
+                whyItWorks: '用“多回来三五台车”直接锚定投资回报率（ROI），测出真实付费门槛。',
+                signal: '若老板说“回来两台车就把钱赚回来了”，说明痛点真实且具备极高商业转化率。'
+              }
+            ]
+          }
+        ]
+      },
+      en: {
+        target: 'Independent Auto Repair Shop',
+        context: 'Small Local Team (3-10 staff)',
+        extraFocus: 'Parts sourcing, fast quoting & maintenance reminders',
+        headline: 'Lead with bay turnaround & parts-quoting delays to get shop owners opening up fast',
+        approachTip: 'Check bay traffic before walking in. Skip any "AI software" pitch—talk like a supply-chain operator focused on reducing bay idle time while waiting on supplier quotes and bringing back overdue maintenance customers.',
+        stages: [
+          {
+            stageName: 'Stage 1: Icebreaking & Insider Rapport',
+            stageGoal: 'Show you understand shop floor rhythm so the owner drops their sales guard',
+            questions: [
+              {
+                question: 'Looks like your bays are turning over pretty steadily—are you mostly doing quick-turn maintenance and brakes, or heavier diagnostics and suspension work?',
+                whyItWorks: 'Uses authentic shop-floor terminology ("bays turning over", "quick-turn") so you sound like an industry peer rather than a cold caller.',
+                signal: 'If they say "quick lube barely breaks even, diagnostics pay the rent," their profit hinges on trust and repeat heavy jobs.'
+              },
+              {
+                question: 'When the afternoon rush hits, are you still turning wrenches yourself while answering the phone for ballpark quotes?',
+                whyItWorks: 'Validates the classic owner-operator bottleneck without sounding intrusive.',
+                signal: 'A heavy sigh or "I need two extra pairs of hands at the front desk" confirms severe front-office capacity strain.'
+              }
+            ]
+          },
+          {
+            stageName: 'Stage 2: Core Workflow Deep-Dive',
+            stageGoal: 'Pinpoint exact delays across VIN lookup, supplier quoting, and job handoffs',
+            questions: [
+              {
+                question: 'When an uncommon model rolls in needing a specific part, how many supplier portals or texts do you usually juggle before locking in a price and ETA?',
+                whyItWorks: 'Focuses on concrete steps and minutes wasted rather than abstract challenges.',
+                signal: 'If they spend 20–30 minutes cross-checking 3–4 vendors while a lift sits occupied, quoting automation saves real bay revenue.'
+              },
+              {
+                question: 'When a regular texts asking "How much for a 60k service on my Accord?", do you quote from memory or dig back through past invoices?',
+                whyItWorks: 'Uncovers inconsistent pricing and under-billed labor hours.',
+                signal: 'Admitting "I usually ballpark it and sometimes eat the fluid difference" signals an immediate margin-protection opportunity.'
+              }
+            ]
+          },
+          {
+            stageName: 'Stage 3: Hidden Bottlenecks & Profit Leaks',
+            stageGoal: 'Surface quiet revenue leaks the owner knows exist but lacks time to fix',
+            questions: [
+              {
+                question: 'Out of the customers who get brake or fluid work done here, roughly what share actually come back on schedule—does anyone have time to send reminders?',
+                whyItWorks: 'Highlights lost repeat revenue in a non-judgmental, collaborative tone.',
+                signal: '"All their numbers are in our system, we just never get around to texting them" is one of the easiest high-ROI wins.'
+              },
+              {
+                question: 'At month-end when reconciling core returns and credits with your parts houses, how often do credits slip through the cracks?',
+                whyItWorks: 'Shop owners hate silent margin erosion from uncredited core returns.',
+                signal: 'Frustration over manual invoice reconciliation indicates strong appetite for automated receipt/invoice matching.'
+              }
+            ]
+          },
+          {
+            stageName: 'Stage 4: Efficiency Angle & Buying Signal',
+            stageGoal: 'Translate automation into saved bay hours and extra cars per month',
+            questions: [
+              {
+                question: 'If snapping a photo of a VIN plate pulled your past job pricing and supplier stock into a clean textable quote in 10 seconds, how many callbacks would that save you?',
+                whyItWorks: 'Frames the solution around a tangible 10-second workflow instead of buzzwords.',
+                signal: 'Watch if they lean in and ask "Would that work right from my phone?"—that is a direct buying-interest cue.'
+              },
+              {
+                question: 'If a lightweight tool automatically nudged overdue maintenance customers in your voice and brought back just 3 or 4 extra cars a month, would that easily pay for itself?',
+                whyItWorks: 'Anchors pricing directly to incremental gross profit per repair order.',
+                signal: 'When an owner says "Two oil-and-brake jobs would cover that easily," you have validated real willingness to pay.'
+              }
+            ]
+          }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE HELPERS
+    // =========================================================================
+    let currentLang = 'zh';
+    let latestGeneratedPlan = null;
+
+    function getDict() {
+      return I18N[currentLang] || I18N.zh;
+    }
+
+    function loadKnowledgeBase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_KB);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(SEED_NOTES));
+          return [...SEED_NOTES];
+        }
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error('Failed to read KB:', err);
+        return [];
+      }
+    }
+
+    function saveKnowledgeBase(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY_KB, JSON.stringify(list));
+      } catch (err) {
+        console.error('Failed to save KB:', err);
+      }
+    }
+
+    function getCustomApiKey() {
+      try {
+        return (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+      } catch {
+        return '';
+      }
+    }
+
+    function updateApiStatusIndicator() {
+      const customKey = getCustomApiKey();
+      const dot = document.getElementById('apiStatusDot');
+      if (!dot) return;
+      dot.className = customKey
+        ? 'w-2 h-2 rounded-full bg-emerald-500'
+        : 'w-2 h-2 rounded-full bg-amber-400';
+    }
+
+    function getRelevantInsights(queryText) {
+      const kb = loadKnowledgeBase();
+      const q = (queryText || '').trim().toLowerCase();
+      if (!q) return kb.slice(0, 3);
+
+      const tokens = q.split(/[\s,，/、\-]+/).filter(Boolean);
+      const scored = kb.map(item => {
+        const hay = `${item.industry} ${item.role} ${item.pain} ${item.quote} ${item.opportunity}`.toLowerCase();
+        let score = 0;
+        if (hay.includes(q)) score += 5;
+        tokens.forEach(tok => {
+          if (tok.length >= 2 && hay.includes(tok)) score += 2;
+          else if (hay.includes(tok)) score += 1;
+        });
+        return { item, score };
+      });
+
+      const matched = scored
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4)
+        .map(x => x.item);
+
+      return matched.length > 0 ? matched : kb.slice(0, 2);
+    }
+
+    function refreshMatchedInsightsPill() {
+      const d = getDict();
+      const targetVal = document.getElementById('targetInput')?.value || '';
+      const toggleChecked = document.getElementById('useKnowledgeBaseToggle')?.checked;
+      const pill = document.getElementById('matchedInsightsPill');
+      if (!pill) return;
+
+      if (!toggleChecked) {
+        pill.textContent = d.flywheelDisabled;
+        pill.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600';
+        return;
+      }
+
+      const relevant = getRelevantInsights(targetVal);
+      pill.textContent = d.matchedInsightsFmt(relevant.length);
+      pill.className = 'text-[11px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800';
+    }
+
+    function updateKnowledgeBadges() {
+      const kb = loadKnowledgeBase();
+      const badge = document.getElementById('kbCountBadge');
+      if (badge) badge.textContent = String(kb.length);
+      refreshMatchedInsightsPill();
+    }
+
+    // =========================================================================
+    // 3. LANGUAGE SWITCHING & UI LOCALIZATION
+    // =========================================================================
+    function toggleLanguage() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      try {
+        localStorage.setItem(STORAGE_KEY_LANG, currentLang);
+      } catch {}
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      const d = getDict();
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+
+      // Header & Tabs
+      setText('appTitle', d.appTitle);
+      setText('appSubtitle', d.appSubtitle);
+      setText('langToggleLabel', d.langToggleLabel);
+      setText('settingsBtnLabel', d.settingsBtnLabel);
+      setText('tabBtnGenerator', d.tabGenerator);
+      setText('tabKnowledgeLabel', d.tabKnowledge);
+
+      // Settings Modal
+      setText('modalTitle', d.modalTitle);
+      setText('modalSubtitle', d.modalSubtitle);
+      setText('apiKeyLabel', d.apiKeyLabel);
+      setText('saveApiKeyBtn', d.saveApiKeyBtn);
+      setText('clearApiKeyBtn', d.clearApiKeyBtn);
+      setText('apiKeyHint', d.apiKeyHint);
+      setText('githubKitTitle', d.githubKitTitle);
+      setText('githubKitDesc', d.githubKitDesc);
+      setText('downloadHtmlLabel', d.downloadHtmlLabel);
+      setText('copyReadmeLabel', d.copyReadmeLabel);
+
+      // Step 1 Generator
+      setText('step1Title', d.step1Title);
+      setText('step1Subtitle', d.step1Subtitle);
+      setText('demoModeLabel', d.demoModeLabel);
+      setText('kbFlywheelLabel', d.kbFlywheelLabel);
+      setText('presetsHintLabel', d.presetsHintLabel);
+      setHtml('targetInputLabel', `${escapeHtml(d.targetInputLabel)} <span class="text-rose-500">*</span>`);
+      setPlaceholder('targetInput', d.targetInputPlaceholder);
+      setText('stageSelectLabel', d.stageSelectLabel);
+      setText('extraFocusLabel', d.extraFocusLabel);
+      setPlaceholder('extraFocusInput', d.extraFocusPlaceholder);
+      setText('privacyNoteText', d.privacyNoteText);
+      setText('generateBtnText', d.generateBtnText);
+      setText('errorTitleText', d.errorTitleText);
+      setText('loadingHeadlineText', d.loadingHeadlineText);
+      setText('loadingSubtext', d.loadingSubtext);
+      setText('copyAllBtnLabel', d.copyAllBtnLabel);
+      setText('logResultBtnLabel', d.logResultBtnLabel);
+
+      // Step 2 Quick Note
+      setText('step2Title', d.step2Title);
+      setText('step2Subtitle', d.step2Subtitle);
+      setText('viewAllKbLink', d.viewAllKbLink);
+      setHtml('noteIndustryLabel', `${escapeHtml(d.noteIndustryLabel)} <span class="text-rose-500">*</span>`);
+      setPlaceholder('noteIndustryInput', d.noteIndustryPlaceholder);
+      setText('noteRoleLabel', d.noteRoleLabel);
+      setPlaceholder('noteRoleInput', d.noteRolePlaceholder);
+      setText('noteSeverityLabel', d.noteSeverityLabel);
+      setHtml('notePainLabel', `${escapeHtml(d.notePainLabel)} <span class="text-rose-500">*</span>`);
+      setPlaceholder('notePainInput', d.notePainPlaceholder);
+      setText('noteQuoteLabel', d.noteQuoteLabel);
+      setPlaceholder('noteQuoteInput', d.noteQuotePlaceholder);
+      setText('noteOpportunityLabel', d.noteOpportunityLabel);
+      setPlaceholder('noteOpportunityInput', d.noteOpportunityPlaceholder);
+      setText('storageFootnote', d.storageFootnote);
+      setText('saveNoteBtnLabel', d.saveNoteBtnLabel);
+
+      // Tab 2 Knowledge Base
+      setText('kbPageTitle', d.kbPageTitle);
+      setText('kbPageSubtitle', d.kbPageSubtitle);
+      setText('exportJsonBtn', d.exportJsonBtn);
+      setText('exportMdBtn', d.exportMdBtn);
+      setText('addNewNoteBtn', d.addNewNoteBtn);
+      setPlaceholder('kbSearchInput', d.kbSearchPlaceholder);
+
+      const sevFilter = document.getElementById('kbSeverityFilter');
+      if (sevFilter && sevFilter.options.length >= 3) {
+        sevFilter.options[0].textContent = d.kbFilterAll;
+        sevFilter.options[1].textContent = d.kbFilter5;
+        sevFilter.options[2].textContent = d.kbFilter4;
+      }
+
+      // Footer
+      setText('footerTagline', d.footerTagline);
+      setText('footerExportLink', d.footerExportLink);
+
+      // Re-render dynamic lists
+      renderStageSelectOptions();
+      renderPresetChips();
+      refreshMatchedInsightsPill();
+      renderKnowledgeList();
+      if (latestGeneratedPlan) {
+        renderGeneratedPlan(latestGeneratedPlan);
+      }
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function setHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function setPlaceholder(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.placeholder = text;
+    }
+
+    function renderStageSelectOptions() {
+      const d = getDict();
+      const sel = document.getElementById('storeStageSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      d.stages.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st.value;
+        opt.textContent = st.label;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderPresetChips() {
+      const d = getDict();
+      const container = document.getElementById('presetChipsContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      d.presets.forEach(preset => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = preset.target;
+        btn.className = 'px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 hover:border-indigo-200 transition cursor-pointer';
+        btn.onclick = () => {
+          document.getElementById('targetInput').value = preset.target;
+          document.getElementById('storeStageSelect').value = preset.stage;
+          document.getElementById('extraFocusInput').value = preset.focus;
+          hideError();
+          refreshMatchedInsightsPill();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 4. MODALS, TABS, TOASTS & GITHUB EXPORT HELPERS
+    // =========================================================================
+    function openSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      const input = document.getElementById('customApiKeyInput');
+      if (input) input.value = getCustomApiKey();
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function saveCustomApiKey() {
+      const val = (document.getElementById('customApiKeyInput')?.value || '').trim();
+      try {
+        if (val) {
+          localStorage.setItem(STORAGE_KEY_API, val);
+          showToast(getDict().toasts.savedKey);
+        } else {
+          localStorage.removeItem(STORAGE_KEY_API);
+          showToast(getDict().toasts.clearedKey);
+        }
+      } catch {}
+      updateApiStatusIndicator();
+      closeSettingsModal();
+    }
+
+    function clearCustomApiKey() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_API);
+      } catch {}
+      const input = document.getElementById('customApiKeyInput');
+      if (input) input.value = '';
+      updateApiStatusIndicator();
+      showToast(getDict().toasts.clearedKey);
+    }
+
+    function downloadSelfHtml() {
+      // Serialize the clean HTML document so users can push straight to GitHub
+      const docClone = document.documentElement.cloneNode(true);
+      // Reset transient runtime UI states before exporting clean source
+      const modal = docClone.querySelector('#settingsModal');
+      if (modal) modal.classList.add('hidden');
+      const toast = docClone.querySelector('#toastBanner');
+      if (toast) toast.classList.add('hidden');
+      const err = docClone.querySelector('#errorBox');
+      if (err) err.classList.add('hidden');
+      const loading = docClone.querySelector('#loadingState');
+      if (loading) loading.classList.add('hidden');
+      const results = docClone.querySelector('#resultsContainer');
+      if (results) results.classList.add('hidden');
+      const apiInput = docClone.querySelector('#customApiKeyInput');
+      if (apiInput) apiInput.setAttribute('value', '');
+
+      const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+      downloadFile(fullHtml, 'index.html', 'text/html;charset=utf-8');
+      showToast(getDict().toasts.downloadedHtml);
+    }
+
+    function copyGithubReadme() {
+      const readmeText = `# Field Business Discovery & Pain-Point Mining Assistant
+# 随身商业调研与痛点挖掘助手 (中英双语版)
+
+A zero-build, single-file web application designed to help builders, product managers, and AI consultants walk into unfamiliar local businesses (auto repair shops, fresh markets, hardware stores, clinics, etc.), ask insider-level questions, and compound a local pain-point knowledge base.
+
+一款**单文件、零构建依赖**的随身商业调研工具，帮助没有特定行业背景的 AI 创业者、产品经理与业务顾问快速走进线下实体门店，用接地气的行话与老板建立信任、挖出真实痛点，并将沟通经验沉淀为可复用的本地知识库。
+
+---
+
+## ✨ Core Features / 核心功能
+
+- **🌐 Bilingual UI & AI Generation (中英双语切换)**: One-click switch between Simplified Chinese and English across the entire interface and AI-generated interview guides.
+- **🎯 4-Stage Insider Question Generator (四阶段行话提问生成)**:
+  1. *Icebreaking & Rapport (破冰拉近距离)*
+  2. *Core Workflow Deep-Dive (核心流程深挖)*
+  3. *Hidden Bottlenecks & Profit Leaks (隐性痛点与利润漏损)*
+  4. *AI / Efficiency Entry Point (提效方案与付费意愿探测)*
+- **🧠 Local Knowledge Base Flywheel (本地调研知识库飞轮)**: Record owner raw quotes, pain severity (1–5★), and automation angles in \`localStorage\`. Future prompts automatically retrieve matching past notes.
+- **📦 GitHub & Offline Ready (开箱即用)**: Single \`index.html\` file using Tailwind CSS CDN + Vanilla JS. Supports custom Gemini API Key configuration in the browser or built-in Demo Mode.
+- **📤 One-Click Export (一键导出备份)**: Export your field research database as **Markdown (\`.md\`)** or **JSON (\`.json\`)** anytime.
+
+---
+
+## 🚀 Quick Start / 快速部署
+
+### Option 1: Run Locally (本地直接打开)
+1. Download \`index.html\`.
+2. Double-click \`index.html\` to open it in any modern mobile or desktop browser.
+3. Click **API & GitHub** in the top bar to enter your [Google Gemini API Key](https://aistudio.google.com/), or click **Demo Sample** to test without a key.
+
+### Option 2: Deploy to GitHub Pages (免费部署到 GitHub Pages)
+1. Create a new GitHub repository and upload \`index.html\` and \`README.md\`.
+2. Go to **Settings → Pages → Build and deployment**.
+3. Select **Deploy from a branch** (\`main\` / \`root\`) and save.
+4. Open your live GitHub Pages URL on your phone before walking into any store!
+
+---
+
+## 🔒 Privacy / 隐私说明
+
+All API keys and field research notes are stored strictly in your browser's \`localStorage\`. No backend database collects your business discovery data.
+`;
+      copyTextToClipboard(readmeText, getDict().toasts.copiedReadme);
+    }
+
+    function switchTab(tabName) {
+      const genView = document.getElementById('generatorView');
+      const kbView = document.getElementById('knowledgeView');
+      const genBtn = document.getElementById('tabBtnGenerator');
+      const kbBtn = document.getElementById('tabBtnKnowledge');
+
+      if (tabName === 'knowledge') {
+        genView.classList.add('hidden');
+        kbView.classList.remove('hidden');
+        kbBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-1.5 cursor-pointer';
+        genBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
+        renderKnowledgeList();
+      } else {
+        kbView.classList.add('hidden');
+        genView.classList.remove('hidden');
+        genBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm cursor-pointer';
+        kbBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 cursor-pointer';
+        refreshMatchedInsightsPill();
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toastBanner');
+      const inner = document.getElementById('toastInner');
+      const msgEl = document.getElementById('toastMessage');
+      if (!banner || !inner || !msgEl) return;
+
+      msgEl.textContent = message;
+      inner.className = type === 'error'
+        ? 'px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2.5 bg-rose-900 text-white border-rose-700'
+        : 'px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2.5 bg-slate-900 text-white border-slate-800';
+
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      const txt = document.getElementById('errorMessageText');
+      if (box && txt) {
+        txt.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function hideError() {
+      const box = document.getElementById('errorBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      if (!text) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || getDict().toasts.copied);
+      } catch (err) {
+        console.error('Copy failed:', err);
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // =========================================================================
+    // 5. GEMINI API CALL & DEMO SAMPLE LOADER
+    // =========================================================================
+    function loadDemoOutput() {
+      hideError();
+      const sample = DEMO_OUTPUTS[currentLang] || DEMO_OUTPUTS.zh;
+      document.getElementById('targetInput').value = sample.target;
+      document.getElementById('storeStageSelect').value = sample.context;
+      document.getElementById('extraFocusInput').value = sample.extraFocus;
+
+      latestGeneratedPlan = { ...sample };
+      renderGeneratedPlan(latestGeneratedPlan);
+
+      const resultsEl = document.getElementById('resultsContainer');
+      resultsEl.classList.remove('hidden');
+      resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(getDict().toasts.demoLoaded);
+    }
+
+    async function callGeminiWithBackoff(payload, maxRetries = 3) {
+      const customKey = getCustomApiKey();
+      const apiKey = customKey || ''; // Falls back to empty string for runtime injection
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      let attempt = 0;
+      let delayMs = 1000;
+
+      while (true) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const shouldRetry = (response.status === 429 || response.status >= 500) && attempt < maxRetries;
+            if (shouldRetry) {
+              attempt++;
+              await new Promise(resolve => setTimeout(resolve, delayMs));
+              delayMs *= 2;
+              continue;
+            }
+            const errBody = await response.text().catch(() => '');
+            if (response.status === 400 || response.status === 403) {
+              const hint = currentLang === 'zh'
+                ? '（若你在 GitHub Pages 或本地直接打开本网页，请点击右上角 “API & GitHub” 填入你自己的 Gemini API Key，或先点击“演示示例”体验）'
+                : ' (If running on GitHub Pages or locally, click "API & GitHub" in the top bar to add your Gemini API Key, or click "Demo Sample".)';
+              throw new Error(`API ${response.status}${hint}`);
+            }
+            throw new Error(`HTTP ${response.status}${errBody ? `: ${errBody.slice(0, 120)}` : ''}`);
+          }
+
+          return await response.json();
+        } catch (err) {
+          if (attempt < maxRetries && (err.name === 'TypeError' || /429|5\d\d|network/i.test(err.message))) {
+            attempt++;
+            await new Promise(resolve => setTimeout(resolve, delayMs));
+            delayMs *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    async function handleGenerateQuestions() {
+      hideError();
+      const d = getDict();
+
+      const targetInput = document.getElementById('targetInput');
+      const stageSelect = document.getElementById('storeStageSelect');
+      const extraFocusInput = document.getElementById('extraFocusInput');
+      const useKB = document.getElementById('useKnowledgeBaseToggle').checked;
+
+      const target = targetInput.value.trim();
+      const context = stageSelect.value;
+      const extraFocus = extraFocusInput.value.trim();
+
+      if (!target) {
+        showError(d.errorEmptyTarget);
+        targetInput.focus();
+        return;
+      }
+
+      const relevantInsights = useKB ? getRelevantInsights(target) : [];
+      const kbContextText = relevantInsights.length > 0
+        ? relevantInsights.map((item, idx) =>
+            `Insight ${idx + 1} [${item.industry}]: Pain="${item.pain}"; OwnerQuote="${item.quote || 'N/A'}"; Opportunity="${item.opportunity || 'N/A'}"`
+          ).join('\n')
+        : 'None yet.';
+
+      const outputLangDirective = currentLang === 'zh'
+        ? '【输出语言要求】：所有 JSON 字段内容必须全部使用自然、地道、口语化的简体中文编写。'
+        : '【OUTPUT LANGUAGE REQUIREMENT】: Write ALL JSON string values in natural, idiomatic, conversational English suited for real-world store visits.';
+
+      const systemInstruction = `You are a seasoned field business discovery and workflow diagnostic advisor. You help builders and consultants with zero prior industry background walk into real-world businesses (retail shops, repair garages, clinics, contractors, wholesalers) and build immediate rapport with owners—without sounding like a salesperson or mentioning "AI/LLMs".
+
+${outputLangDirective}
+
+Follow these rules strictly:
+1. Sound like an observant, empathetic industry peer—never ask vague questions like "How do you make money?" or "Would you like AI?"
+2. Use realistic operational terminology for the target industry (quoting, turnaround, stockouts, repeat callbacks, credit tabs, rework, scheduling).
+3. Generate 4 stages, each with 2–3 high-impact questions:
+   - Stage 1: Icebreaking & Insider Rapport
+   - Stage 2: Core Workflow Deep-Dive
+   - Stage 3: Hidden Bottlenecks & Profit Leaks
+   - Stage 4: Efficiency Angle & Willingness-to-Pay Probe (framed around concrete business outcomes like fewer quoting mistakes, less chasing vendors, or bringing repeat buyers back)
+4. Every question must include:
+   - "question": Exact words to ask the owner/manager face-to-face
+   - "whyItWorks": Psychological/operational reason why this question lowers defensiveness
+   - "signal": Specific answer cues that confirm a high-value, payable pain point`;
+
+      const userPrompt = `Target Industry / Product / Store: ${target}
+Business Size / Stage: ${context}
+Focus Area: ${extraFocus || 'General operational workflows and high-value bottlenecks'}
+
+[Reusable Insights from User's Local Field Knowledge Base]:
+${kbContextText}
+
+Generate a practical, field-ready interview guide.`;
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              headline: { type: 'STRING' },
+              approachTip: { type: 'STRING' },
+              stages: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    stageName: { type: 'STRING' },
+                    stageGoal: { type: 'STRING' },
+                    questions: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          question: { type: 'STRING' },
+                          whyItWorks: { type: 'STRING' },
+                          signal: { type: 'STRING' }
+                        },
+                        required: ['question', 'whyItWorks', 'signal']
+                      }
+                    }
+                  },
+                  required: ['stageName', 'stageGoal', 'questions']
+                }
+              }
+            },
+            required: ['headline', 'approachTip', 'stages']
+          }
+        }
+      };
+
+      const btn = document.getElementById('generateBtn');
+      const btnText = document.getElementById('generateBtnText');
+      const loadingEl = document.getElementById('loadingState');
+      const resultsEl = document.getElementById('resultsContainer');
+
+      btn.disabled = true;
+      btnText.textContent = d.generatingBtnText;
+      loadingEl.classList.remove('hidden');
+      resultsEl.classList.add('hidden');
+
+      try {
+        const result = await callGeminiWithBackoff(payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('Empty model response.');
+        }
+
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.stages) || parsed.stages.length === 0) {
+          throw new Error('Incomplete response structure.');
+        }
+
+        latestGeneratedPlan = {
+          target,
+          context,
+          extraFocus,
+          ...parsed
+        };
+
+        const noteInd = document.getElementById('noteIndustryInput');
+        if (noteInd && !noteInd.value.trim()) {
+          noteInd.value = target;
+        }
+
+        renderGeneratedPlan(latestGeneratedPlan);
+        resultsEl.classList.remove('hidden');
+        resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        console.error('Generation failed:', err);
+        showError(err.message || 'Unknown error');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = getDict().generateBtnText;
+        loadingEl.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDER GENERATED QUESTIONS & CHEAT-SHEET COPY
+    // =========================================================================
+    const STAGE_ACCENTS = [
+      { badge: 'bg-sky-100 text-sky-800 border-sky-200', dot: 'bg-sky-500' },
+      { badge: 'bg-indigo-100 text-indigo-800 border-indigo-200', dot: 'bg-indigo-500' },
+      { badge: 'bg-amber-100 text-amber-800 border-amber-200', dot: 'bg-amber-500' },
+      { badge: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500' }
+    ];
+
+    function renderGeneratedPlan(plan) {
+      const d = getDict();
+      document.getElementById('resultTargetBadge').textContent = plan.target;
+      document.getElementById('resultContextBadge').textContent = plan.context || '';
+      document.getElementById('resultHeadline').textContent = plan.headline || plan.target;
+      document.getElementById('resultApproachTip').textContent = plan.approachTip || '';
+
+      const grid = document.getElementById('stagesGrid');
+      grid.innerHTML = '';
+
+      plan.stages.forEach((stage, sIdx) => {
+        const accent = STAGE_ACCENTS[sIdx % STAGE_ACCENTS.length];
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between space-y-4';
+
+        const headerHtml = `
+          <div class="space-y-1.5 border-b border-slate-100 pb-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${accent.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${accent.dot}"></span>
+                ${escapeHtml(stage.stageName)}
+              </span>
+              <span class="text-xs text-slate-400 font-medium">${(stage.questions || []).length} Qs</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(stage.stageGoal || '')}</p>
+          </div>
+        `;
+
+        const qListEl = document.createElement('div');
+        qListEl.className = 'space-y-3 flex-1';
+
+        (stage.questions || []).forEach((qItem, qIdx) => {
+          const qBox = document.createElement('div');
+          qBox.className = 'rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 p-3.5 transition space-y-2';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-start justify-between gap-2.5';
+
+          const qText = document.createElement('p');
+          qText.className = 'text-sm font-semibold text-slate-900 leading-relaxed';
+          qText.textContent = `${qIdx + 1}. "${qItem.question}"`;
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 transition cursor-pointer';
+          copyBtn.textContent = d.copySingleBtn;
+          copyBtn.onclick = () => copyTextToClipboard(qItem.question, d.toasts.copiedQuestion);
+
+          topRow.appendChild(qText);
+          topRow.appendChild(copyBtn);
+
+          const metaWrap = document.createElement('div');
+          metaWrap.className = 'space-y-1.5 text-xs bg-white/90 rounded-lg p-2.5 border border-slate-200/60 leading-relaxed';
+
+          if (qItem.whyItWorks) {
+            const whyEl = document.createElement('p');
+            whyEl.className = 'text-slate-600';
+            whyEl.innerHTML = `<span class="font-semibold text-slate-800">${escapeHtml(d.whyItWorksLabel)}</span>${escapeHtml(qItem.whyItWorks)}`;
+            metaWrap.appendChild(whyEl);
+          }
+
+          const sigEl = document.createElement('p');
+          sigEl.className = 'text-slate-600';
+          sigEl.innerHTML = `<span class="font-semibold text-indigo-700">${escapeHtml(d.signalLabel)}</span>${escapeHtml(qItem.signal)}`;
+          metaWrap.appendChild(sigEl);
+
+          qBox.appendChild(topRow);
+          qBox.appendChild(metaWrap);
+          qListEl.appendChild(qBox);
+        });
+
+        card.innerHTML = headerHtml;
+        card.appendChild(qListEl);
+        grid.appendChild(card);
+      });
+    }
+
+    function copyAllQuestions() {
+      if (!latestGeneratedPlan) return;
+      const d = getDict();
+      const lines = [
+        `# ${latestGeneratedPlan.target} (${latestGeneratedPlan.context || ''})`,
+        `${latestGeneratedPlan.headline || ''}`,
+        `${latestGeneratedPlan.approachTip || ''}`,
+        ''
+      ];
+
+      latestGeneratedPlan.stages.forEach(st => {
+        lines.push(`## ${st.stageName} — ${st.stageGoal || ''}`);
+        (st.questions || []).forEach((q, i) => {
+          lines.push(`${i + 1}. "${q.question}"`);
+          if (q.whyItWorks) lines.push(`   - ${d.whyItWorksLabel}${q.whyItWorks}`);
+          lines.push(`   - ${d.signalLabel}${q.signal}`);
+        });
+        lines.push('');
+      });
+
+      copyTextToClipboard(lines.filter(Boolean).join('\n'), d.toasts.copiedAll);
+    }
+
+    function prefillNoteFromCurrentTarget() {
+      const target = document.getElementById('targetInput').value.trim();
+      const stage = document.getElementById('storeStageSelect').value;
+      const noteInd = document.getElementById('noteIndustryInput');
+      const noteRole = document.getElementById('noteRoleInput');
+
+      if (target && noteInd) noteInd.value = target;
+      if (stage && noteRole && !noteRole.value.trim()) noteRole.value = stage;
+
+      document.getElementById('quickNoteForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('notePainInput').focus();
+    }
+
+    // =========================================================================
+    // 7. KNOWLEDGE BASE CRUD & EXPORTS
+    // =========================================================================
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderStars(count) {
+      const n = Math.max(1, Math.min(5, Number(count) || 4));
+      return '★'.repeat(n) + '☆'.repeat(5 - n);
+    }
+
+    function handleSaveFieldNote(event) {
+      event.preventDefault();
+      const d = getDict();
+
+      const industry = document.getElementById('noteIndustryInput').value.trim();
+      const role = document.getElementById('noteRoleInput').value.trim();
+      const severity = Number(document.getElementById('noteSeveritySelect').value) || 4;
+      const pain = document.getElementById('notePainInput').value.trim();
+      const quote = document.getElementById('noteQuoteInput').value.trim();
+      const opportunity = document.getElementById('noteOpportunityInput').value.trim();
+
+      if (!industry || !pain) return;
+
+      const kb = loadKnowledgeBase();
+      kb.unshift({
+        id: `note-${Date.now()}`,
+        industry,
+        role: role || '—',
+        severity,
+        pain,
+        quote,
+        opportunity,
+        createdAt: formatNow()
+      });
+
+      saveKnowledgeBase(kb);
+      updateKnowledgeBadges();
+
+      document.getElementById('notePainInput').value = '';
+      document.getElementById('noteQuoteInput').value = '';
+      document.getElementById('noteOpportunityInput').value = '';
+
+      showToast(d.toasts.savedNote);
+    }
+
+    function deleteKnowledgeEntry(id) {
+      const kb = loadKnowledgeBase().filter(item => item.id !== id);
+      saveKnowledgeBase(kb);
+      updateKnowledgeBadges();
+      renderKnowledgeList();
+      showToast(getDict().toasts.deletedNote);
+    }
+
+    function reuseEntryInGenerator(id) {
+      const entry = loadKnowledgeBase().find(item => item.id === id);
+      if (!entry) return;
+
+      document.getElementById('targetInput').value = entry.industry;
+      document.getElementById('extraFocusInput').value = entry.pain.slice(0, 60);
+      switchTab('generator');
+      refreshMatchedInsightsPill();
+      showToast(getDict().toasts.reusedNote);
+    }
+
+    function renderKnowledgeList() {
+      const d = getDict();
+      const container = document.getElementById('knowledgeListContainer');
+      const statsEl = document.getElementById('kbStatsSummary');
+      const query = (document.getElementById('kbSearchInput')?.value || '').trim().toLowerCase();
+      const minSev = Number(document.getElementById('kbSeverityFilter')?.value || 0);
+
+      const allItems = loadKnowledgeBase();
+      const filtered = allItems.filter(item => {
+        const sevMatch = (Number(item.severity) || 4) >= minSev;
+        const textMatch = !query || `${item.industry} ${item.role} ${item.pain} ${item.quote} ${item.opportunity}`.toLowerCase().includes(query);
+        return sevMatch && textMatch;
+      });
+
+      const isFiltered = Boolean(query) || minSev > 0;
+      if (statsEl) {
+        statsEl.textContent = d.kbStatsFmt(filtered.length, allItems.length, isFiltered);
+      }
+
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60">
+            <p class="text-sm font-semibold text-slate-700">${escapeHtml(d.kbEmptyTitle)}</p>
+            <p class="text-xs text-slate-500 mt-1">${escapeHtml(d.kbEmptyDesc)}</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-white p-4 sm:p-5 transition space-y-3';
+
+        card.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/70 pb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-bold">
+                ${escapeHtml(item.industry)}
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-semibold">
+                ${renderStars(item.severity)}
+              </span>
+              <span class="text-xs font-medium text-slate-600">
+                ${escapeHtml(item.role)}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span>${escapeHtml(item.createdAt)}</span>
+              <button
+                type="button"
+                onclick="reuseEntryInGenerator('${escapeHtml(item.id)}')"
+                class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-700 font-semibold border border-slate-200 transition cursor-pointer"
+              >
+                ${escapeHtml(d.kbReuseBtn)}
+              </button>
+              <button
+                type="button"
+                onclick="deleteKnowledgeEntry('${escapeHtml(item.id)}')"
+                class="px-2 py-1 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+              >
+                ${escapeHtml(d.kbDeleteBtn)}
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+            <div class="bg-white rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[11px] font-bold text-rose-600 uppercase tracking-wide mb-1">${escapeHtml(d.cardPainTitle)}</div>
+              <p class="text-slate-800 leading-relaxed whitespace-pre-line">${escapeHtml(item.pain)}</p>
+            </div>
+
+            <div class="bg-white rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wide mb-1">${escapeHtml(d.cardQuoteTitle)}</div>
+              <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.quote || '—')}</p>
+            </div>
+
+            <div class="bg-white rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide mb-1">${escapeHtml(d.cardOppTitle)}</div>
+              <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.opportunity || '—')}</p>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportKnowledgeJSON() {
+      const d = getDict();
+      const kb = loadKnowledgeBase();
+      if (kb.length === 0) {
+        showToast(d.toasts.emptyExport, 'error');
+        return;
+      }
+      downloadFile(
+        JSON.stringify(kb, null, 2),
+        `field_discovery_kb_${formatNow().slice(0, 10)}.json`,
+        'application/json;charset=utf-8'
+      );
+      showToast(d.toasts.exportedJson);
+    }
+
+    function exportKnowledgeMarkdown() {
+      const d = getDict();
+      const kb = loadKnowledgeBase();
+      if (kb.length === 0) {
+        showToast(d.toasts.emptyExport, 'error');
+        return;
+      }
+
+      const md = ['# Field Business Discovery Knowledge Base / 线下商业调研知识库', ''];
+      kb.forEach((item, idx) => {
+        md.push(`## ${idx + 1}. ${item.industry} (${renderStars(item.severity)})`);
+        md.push(`- **Contact / Workaround**: ${item.role}`);
+        md.push(`- **Logged At**: ${item.createdAt}`);
+        md.push(`- **Core Pain Point**: ${item.pain}`);
+        if (item.quote) md.push(`- **Owner Raw Quote**: ${item.quote}`);
+        if (item.opportunity) md.push(`- **AI / Workflow Angle**: ${item.opportunity}`);
+        md.push('');
+      });
+
+      downloadFile(
+        md.join('\n'),
+        `field_discovery_kb_${formatNow().slice(0, 10)}.md`,
+        'text/markdown;charset=utf-8'
+      );
+      showToast(d.toasts.exportedMd);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedLang = localStorage.getItem(STORAGE_KEY_LANG);
+        if (savedLang === 'en' || savedLang === 'zh') {
+          currentLang = savedLang;
+        }
+      } catch {}
+
+      applyLanguage();
+      updateKnowledgeBadges();
+      updateApiStatusIndicator();
+
+      document.getElementById('targetInput').addEventListener('input', refreshMatchedInsightsPill);
+      document.getElementById('useKnowledgeBaseToggle').addEventListener('change', refreshMatchedInsightsPill);
+      document.getElementById('targetInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleGenerateQuestions();
+        }
+      });
+
+      // Close modal on backdrop click
+      document.getElementById('settingsModal').addEventListener('click', (e) => {
+        if (e.target.id === 'settingsModal') closeSettingsModal();
+      });
+    });
+  </script>
+</body>
+</html>
