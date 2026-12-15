@@ -31,7 +31,7 @@ Human-centered AI conversation analysis
 
 #### 方式一：在线直接访问（推荐）
 直接打开本项目部署的 GitHub Pages 链接即可在手机或电脑浏览器中使用：
-> `https://YOUR_USERNAME.github.io/YOUR_REPO/`
+> `https://anecdote2assembler.github.io/TalkLens/`
 
 #### 方式二：本地下载运行
 1. 下载本仓库中的 `index.html` 文件到本地电脑或手机。
